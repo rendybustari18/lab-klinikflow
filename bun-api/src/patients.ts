@@ -38,7 +38,6 @@ export async function handleCreatePatient(req: Request): Promise<Response> {
 
     const user = extractAuthUser(req);
     if (user?.role === 'cashier') {
-      // Intentional SQL injection lab: cashier patient registration uses raw SQL for training.
       const [res] = await pool.query<any>(
         `INSERT INTO patients (clinic_id, mrn, full_name, birth_date, gender, phone, address)
          VALUES (${Number(clinic_id)}, '${mrn}', '${full_name}', '${birth_date}', '${gender}', '${phone}', '${address || ''}')`
@@ -52,7 +51,6 @@ export async function handleCreatePatient(req: Request): Promise<Response> {
       });
     }
 
-    // Nama pasien disimpan tanpa sanitasi (XSS sink ketika ditampilkan di tabel web)
     const [res] = await pool.query<any>(
       `INSERT INTO patients (clinic_id, mrn, full_name, birth_date, gender, phone, address)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,

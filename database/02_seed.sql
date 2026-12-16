@@ -99,7 +99,7 @@ INSERT INTO claim_attachments (id, attachment_uuid, claim_id, file_name, file_ty
 (5, 'att-e5d6-7c8b-0005', 3, 'surat_jaminan_05.pdf', 'application/pdf', '/uploads/claims/surat_jaminan_05.pdf', 4, DATE_SUB(NOW(), INTERVAL 4 DAY)),
 (6, 'att-e5d6-7c8b-0006', 4, 'draft_ekg_summary_06.pdf', 'application/pdf', '/uploads/claims/draft_ekg_summary_06.pdf', 4, DATE_SUB(NOW(), INTERVAL 1 DAY));
 
--- 11. Staff Invitations (For privilege escalation)
+-- 11. Staff Invitations
 INSERT INTO staff_invitations (id, clinic_id, email, role, token, is_accepted) VALUES
 (1, 1, 'calonstaf@klinikflow.local', 'staff', 'INVITE-TOKEN-MNT-9988', 0),
 (2, 2, 'calonkasir@klinikflow.local', 'cashier', 'INVITE-TOKEN-SNT-7766', 0);

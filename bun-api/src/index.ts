@@ -40,14 +40,14 @@ const server = Bun.serve({
         response = Response.json({ success: true, message: 'Logout berhasil' });
       }
 
-      // 2. Services catalog & Fee adjustment (IDOR Perubahan Biaya/Harga)
+      // 2. Services catalog & fee adjustment
       else if (path === '/api/services' && method === 'GET') {
         response = await handleListServices(req);
       } else if ((path === '/api/services/fee' || path === '/api/services/update-fee') && (method === 'POST' || method === 'PUT')) {
         response = await handleUpdateServiceFee(req);
       }
 
-      // 3. Staff & Invitation routes (Privilege Escalation)
+      // 3. Staff & invitation routes
       else if (path === '/api/staff' && method === 'GET') {
         response = await handleListStaff(req);
       } else if (path === '/api/staff/invitations' && method === 'GET') {
@@ -75,7 +75,7 @@ const server = Bun.serve({
         response = await handleGetVisitByUuid(uuid);
       }
 
-      // 6. Invoices & Payments (Business Logic settlement replay)
+      // 6. Invoices & payments
       else if (path === '/api/invoices' && method === 'GET') {
         response = await handleListInvoices(req);
       } else if (path.startsWith('/api/invoices/') && method === 'GET') {
@@ -91,15 +91,15 @@ const server = Bun.serve({
       }
 
       // 8. PHP Legacy Service Proxy Routes
-      // Report export (RCE)
+      // Report export
       else if (path === '/api/reports/export') {
         response = await proxyToPhp(req, 'export_report.php');
       }
-      // Report viewing (Reflected XSS)
+      // Report viewing
       else if (path === '/api/reports' && method === 'GET') {
         response = await proxyToPhp(req, 'reports.php');
       }
-      // Claims (Business Logic Replay & BOLA)
+      // Claims
       else if (path === '/api/claims' && method === 'GET') {
         response = await proxyToPhp(req, 'claims.php', 'list');
       } else if (path === '/api/claims/approve' && method === 'POST') {
@@ -108,7 +108,7 @@ const server = Bun.serve({
         const claimId = path.split('/')[3];
         response = await proxyToPhp(req, 'claims.php', 'detail', { id: claimId });
       }
-      // Attachments (BOLA UUID)
+      // Attachments
       else if (path === '/api/attachments' && method === 'GET') {
         response = await proxyToPhp(req, 'attachments.php', 'list');
       } else if (path.startsWith('/api/attachments/') && method === 'GET') {

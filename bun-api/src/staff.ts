@@ -58,10 +58,6 @@ export async function handleCreateInvitation(req: Request): Promise<Response> {
   }
 }
 
-// Celah Privilege Escalation:
-// Alur pendaftaran / penerimaan undangan staf mempercayai atribut 'role' dari payload client.
-// Pengguna yang diundang sebagai 'staff' atau 'cashier' dapat menyisipkan 'role': 'admin' saat menyelesaikan registrasi,
-// sehingga akun yang dibuat langsung memiliki izin admin penuh di sistem backend!
 export async function handleAcceptInvitation(req: Request): Promise<Response> {
   try {
     const body = await req.json();
@@ -83,7 +79,6 @@ export async function handleAcceptInvitation(req: Request): Promise<Response> {
     const invitation = invRows[0];
     const hashedPassword = await Bun.password.hash(password);
 
-    // Privilege Escalation Flaw: Mengutamakan role dari payload client daripada invitation.role
     const assignedRole = role || invitation.role || 'staff';
 
     const [userRes] = await pool.query<any>(

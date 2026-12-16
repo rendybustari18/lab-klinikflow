@@ -14,10 +14,6 @@ export async function handleListServices(req: Request): Promise<Response> {
   return Response.json({ success: true, data: rows });
 }
 
-// Celah IDOR (Perubahan Biaya Layanan / Harga):
-// Endpoint perubahan biaya layanan menerima identifier layanan 'id' dan nominal baru 'fee' dari request client.
-// Endpoint tidak memverifikasi apakah pemanggil memiliki hak manajer/admin keuangan,
-// sehingga staf biasa, kasir, atau pasien dapat mengubah tarif tindakan/layanan secara permanen di database!
 export async function handleUpdateServiceFee(req: Request): Promise<Response> {
   const user = extractAuthUser(req);
   if (!user) {
@@ -33,7 +29,6 @@ export async function handleUpdateServiceFee(req: Request): Promise<Response> {
       return Response.json({ success: false, error: 'ID layanan dan tarif biaya baru tidak valid' }, { status: 400 });
     }
 
-    // IDOR Flaw: Langsung memperbarui tabel services tanpa validasi otorisasi role
     const [prevRows] = await pool.query<any[]>('SELECT * FROM services WHERE id = ?', [serviceId]);
     if (prevRows.length === 0) {
       return Response.json({ success: false, error: 'Layanan tidak ditemukan' }, { status: 404 });

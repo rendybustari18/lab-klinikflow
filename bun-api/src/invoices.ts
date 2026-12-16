@@ -50,9 +50,6 @@ export async function handleGetInvoiceDetail(invoiceId: number): Promise<Respons
   return Response.json({ success: true, data: invoice });
 }
 
-// Celah Business Logic: Settlement Replay / Duplicate Payment Processing
-// Endpoint memproses transaksi pembayaran tagihan tanpa validasi status awal invoice
-// (memungkinkan pembayaran tagihan yang sama diproses berulang kali, menggelembungkan log penerimaan keuangan).
 export async function handleProcessPayment(req: Request): Promise<Response> {
   try {
     const body = await req.json();
@@ -70,7 +67,6 @@ export async function handleProcessPayment(req: Request): Promise<Response> {
     const invoice = invRows[0];
     const paymentRef = `PAY-2026-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
-    // Business Logic Flaw: Tidak mengecek apakah invoice.status sudah 'paid'
     const [payRes] = await pool.query<any>(
       `INSERT INTO payments (payment_ref, invoice_id, amount, method, settlement_status, paid_at)
        VALUES (?, ?, ?, ?, 'settled', NOW())`,
