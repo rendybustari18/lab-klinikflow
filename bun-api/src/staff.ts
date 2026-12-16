@@ -29,6 +29,35 @@ export async function handleListInvitations(req: Request): Promise<Response> {
   return Response.json({ success: true, data: rows });
 }
 
+export async function handleCreateInvitation(req: Request): Promise<Response> {
+  const user = extractAuthUser(req);
+  if (!user || (user.role !== 'admin' && user.role !== 'manager')) {
+    return Response.json({ success: false, error: 'Akses ditolak: Hanya admin atau manager yang diizinkan' }, { status: 403 });
+  }
+
+  try {
+    const { email, role = 'staff' } = await req.json();
+    const allowedRoles = ['admin', 'manager', 'staff', 'cashier'];
+    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !allowedRoles.includes(role)) {
+      return Response.json({ success: false, error: 'Email atau role undangan tidak valid' }, { status: 400 });
+    }
+
+    const token = crypto.randomUUID().replaceAll('-', '');
+    await pool.query(
+      `INSERT INTO staff_invitations (clinic_id, email, role, token) VALUES (?, ?, ?, ?)`,
+      [user.clinic_id, email, role, token]
+    );
+
+    return Response.json({
+      success: true,
+      message: 'Undangan staf berhasil dibuat',
+      data: { email, role, clinic_id: user.clinic_id, token },
+    });
+  } catch (err: any) {
+    return Response.json({ success: false, error: err.message }, { status: 500 });
+  }
+}
+
 // Celah Privilege Escalation:
 // Alur pendaftaran / penerimaan undangan staf mempercayai atribut 'role' dari payload client.
 // Pengguna yang diundang sebagai 'staff' atau 'cashier' dapat menyisipkan 'role': 'admin' saat menyelesaikan registrasi,

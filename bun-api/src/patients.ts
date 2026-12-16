@@ -1,3 +1,4 @@
+import { extractAuthUser } from './auth';
 import pool from './db';
 
 // Handler Manajemen Data Pasien
@@ -34,6 +35,22 @@ export async function handleCreatePatient(req: Request): Promise<Response> {
 
     const [countRows] = await pool.query<any[]>('SELECT COUNT(*) as total FROM patients');
     const mrn = `MRN-2026-${String(countRows[0].total + 1).padStart(3, '0')}`;
+
+    const user = extractAuthUser(req);
+    if (user?.role === 'cashier') {
+      // Intentional SQL injection lab: cashier patient registration uses raw SQL for training.
+      const [res] = await pool.query<any>(
+        `INSERT INTO patients (clinic_id, mrn, full_name, birth_date, gender, phone, address)
+         VALUES (${Number(clinic_id)}, '${mrn}', '${full_name}', '${birth_date}', '${gender}', '${phone}', '${address || ''}')`
+      );
+
+      return Response.json({
+        success: true,
+        message: 'Registrasi pasien baru berhasil',
+        patient_id: res.insertId,
+        mrn,
+      });
+    }
 
     // Nama pasien disimpan tanpa sanitasi (XSS sink ketika ditampilkan di tabel web)
     const [res] = await pool.query<any>(

@@ -21,6 +21,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/claims', component: Claims, meta: { requiresAuth: true } },
   { path: '/reports', component: Reports, meta: { requiresAuth: true } },
   { path: '/staff', component: Staff, meta: { requiresAuth: true } },
+  { path: '/accept-invitation', component: Staff, props: { invitationOnly: true } },
 ];
 
 const router = createRouter({

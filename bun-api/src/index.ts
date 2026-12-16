@@ -1,6 +1,6 @@
 import { extractAuthUser, handleGetMe, handleLogin } from './auth';
 import { handleListServices, handleUpdateServiceFee } from './services';
-import { handleAcceptInvitation, handleListInvitations, handleListStaff } from './staff';
+import { handleAcceptInvitation, handleCreateInvitation, handleListInvitations, handleListStaff } from './staff';
 import { handleCreatePatient, handleListPatients } from './patients';
 import { handleCreateVisit, handleGetVisitByUuid, handleListVisits } from './visits';
 import { handleGetInvoiceDetail, handleListInvoices, handleProcessPayment } from './invoices';
@@ -52,6 +52,8 @@ const server = Bun.serve({
         response = await handleListStaff(req);
       } else if (path === '/api/staff/invitations' && method === 'GET') {
         response = await handleListInvitations(req);
+      } else if (path === '/api/staff/invitations' && method === 'POST') {
+        response = await handleCreateInvitation(req);
       } else if (path === '/api/staff/accept-invitation' && method === 'POST') {
         response = await handleAcceptInvitation(req);
       }
