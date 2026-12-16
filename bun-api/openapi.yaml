@@ -1,0 +1,388 @@
+openapi: 3.1.0
+info:
+  title: KlinikFlow API
+  version: 1.0.0
+  description: >-
+    Referensi endpoint KlinikFlow. Endpoint utama berjalan di Bun; laporan,
+    klaim, dan lampiran diteruskan ke layanan PHP. Jalankan pada instance lab lokal.
+servers:
+  - url: http://localhost:8080
+    description: Aplikasi lokal melalui Nginx
+  - url: http://localhost:3000
+    description: Bun API langsung
+tags:
+  - name: Auth
+  - name: Services
+  - name: Staff
+  - name: Patients
+  - name: Visits
+  - name: Invoices
+  - name: Dashboard
+  - name: Reports
+  - name: Claims
+  - name: Attachments
+paths:
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login dan memperoleh JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: staf1@klinikflow.local }
+                password: { type: string, format: password, example: password123 }
+            example: { email: staf1@klinikflow.local, password: password123 }
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              example:
+                success: true
+                message: Login berhasil
+                token: <jwt>
+                user: { id: 3, clinic_id: 1, name: Doni, email: staf1@klinikflow.local, role: staff, clinic_name: Klinik Mentari }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: Kredensial tidak valid, content: { application/json: { example: { success: false, error: Kredensial login klinik tidak valid } } } }
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Ambil profil pengguna dari token
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Profil pengguna, content: { application/json: { example: { success: true, user: { id: 3, clinic_id: 1, name: Doni, email: staf1@klinikflow.local, role: staff, clinic_name: Klinik Mentari } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Pengguna tidak ditemukan }
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      responses:
+        '200': { description: Logout berhasil, content: { application/json: { example: { success: true, message: Logout berhasil } } } }
+  /api/services:
+    get:
+      tags: [Services]
+      summary: Daftar layanan aktif
+      responses:
+        '200': { description: Daftar layanan, content: { application/json: { example: { success: true, data: [{ id: 1, clinic_id: 1, code: SRV-001, name: Konsultasi Umum, fee: '75000.00', is_active: 1, clinic_name: Klinik Mentari }] } } } }
+  /api/services/update-fee:
+    post:
+      tags: [Services]
+      summary: Ubah tarif layanan
+      description: Alias PUT tersedia di runtime. Endpoint ini menerima token Bearer.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, fee]
+              properties:
+                id: { type: integer, example: 1 }
+                fee: { type: number, minimum: 0, example: 85000 }
+            example: { id: 1, fee: 85000 }
+      responses:
+        '200': { description: Tarif diperbarui, content: { application/json: { example: { success: true, message: Tarif layanan Konsultasi Umum berhasil diperbarui menjadi Rp 85.000, data: { id: 1, fee: '85000.00' }, previous_fee: 75000, updated_fee: 85000 } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Layanan tidak ditemukan }
+    put:
+      tags: [Services]
+      summary: Ubah tarif layanan
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, fee]
+              properties:
+                id: { type: integer, example: 1 }
+                fee: { type: number, minimum: 0, example: 85000 }
+            example: { id: 1, fee: 85000 }
+      responses:
+        '200': { description: Tarif diperbarui, content: { application/json: { example: { success: true, message: Tarif layanan Konsultasi Umum berhasil diperbarui menjadi Rp 85.000, previous_fee: 75000, updated_fee: 85000 } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Layanan tidak ditemukan }
+  /api/staff:
+    get:
+      tags: [Staff]
+      summary: Daftar staf
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Daftar staf, content: { application/json: { example: { success: true, data: [{ id: 2, name: Siti Rahayu, email: manager@klinikflow.local, role: manager, clinic_name: Klinik Mentari }] } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/staff/invitations:
+    get:
+      tags: [Staff]
+      summary: Daftar undangan aktif
+      responses:
+        '200': { description: Undangan staf, content: { application/json: { example: { success: true, data: [{ id: 1, email: calonstaf@klinikflow.local, role: staff, token: <token>, is_accepted: 0 }] } } } }
+    post:
+      tags: [Staff]
+      summary: Buat undangan staf
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                role: { type: string, enum: [admin, manager, staff, cashier], default: staff }
+            example: { email: orangbaru@klinikflow.local, role: staff }
+      responses:
+        '200': { description: Undangan dibuat, content: { application/json: { example: { success: true, message: Undangan staf berhasil dibuat, data: { email: orangbaru@klinikflow.local, role: staff, clinic_id: 1, token: <token> } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/staff/accept-invitation:
+    post:
+      tags: [Staff]
+      summary: Terima undangan dan buat akun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, name, password]
+              properties:
+                token: { type: string }
+                name: { type: string }
+                password: { type: string, format: password }
+                phone: { type: string }
+                role: { type: string }
+            example: { token: <token>, name: Peserta Lab, password: password123, phone: '0812345678', role: staff }
+      responses:
+        '200': { description: Akun dibuat, content: { application/json: { example: { success: true, message: "Akun staf berhasil didaftarkan dengan hak akses [staff]", user_id: 9, assigned_role: staff, clinic_id: 1 } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: Token tidak ditemukan atau telah dipakai }
+  /api/patients:
+    get:
+      tags: [Patients]
+      summary: Daftar dan cari pasien
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+          description: Cari nama, MRN, atau nomor telepon.
+      responses:
+        '200': { description: Daftar pasien, content: { application/json: { example: { success: true, data: [{ id: 1, clinic_id: 1, mrn: MRN-2026-001, full_name: Budi Santoso, birth_date: '1980-02-10', gender: L, phone: '0812345678', address: Jakarta, clinic_name: Klinik Mentari }] } } } }
+    post:
+      tags: [Patients]
+      summary: Daftarkan pasien
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name, birth_date, gender, phone]
+              properties:
+                clinic_id: { type: integer, default: 1 }
+                full_name: { type: string }
+                birth_date: { type: string, format: date }
+                gender: { type: string, example: L }
+                phone: { type: string }
+                address: { type: string }
+            example: { clinic_id: 1, full_name: Budi Santoso, birth_date: '1980-02-10', gender: L, phone: '0812345678', address: Jakarta }
+      responses:
+        '200': { description: Pasien dibuat, content: { application/json: { example: { success: true, message: Registrasi pasien baru berhasil, patient_id: 15, mrn: MRN-2026-015 } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/visits:
+    get:
+      tags: [Visits]
+      summary: Daftar kunjungan
+      responses:
+        '200': { description: Daftar kunjungan, content: { application/json: { example: { success: true, data: [{ id: 1, visit_uuid: vis-ab12-0001, patient_id: 1, patient_name: Budi Santoso, doctor_name: dr. Aris Wibowo, status: registered }] } } } }
+    post:
+      tags: [Visits]
+      summary: Buat kunjungan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patient_id]
+              properties:
+                clinic_id: { type: integer, default: 1 }
+                patient_id: { type: integer }
+                doctor_name: { type: string, default: dr. Aris Wibowo }
+                visit_date: { type: string, format: date }
+                notes: { type: string }
+            example: { clinic_id: 1, patient_id: 1, doctor_name: dr. Aris Wibowo, visit_date: '2026-12-17', notes: Keluhan demam }
+      responses:
+        '200': { description: Kunjungan dibuat, content: { application/json: { example: { success: true, message: Jadwal kunjungan baru berhasil dicatat, visit_id: 12, visit_uuid: vis-ab12-0012 } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/visits/{uuid}:
+    get:
+      tags: [Visits]
+      summary: Ambil kunjungan berdasarkan UUID
+      parameters:
+        - { in: path, name: uuid, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Detail kunjungan, content: { application/json: { example: { success: true, data: { id: 1, visit_uuid: vis-ab12-0001, patient_name: Budi Santoso, patient_phone: '0812345678', clinic_name: Klinik Mentari } } } } }
+        '404': { description: Kunjungan tidak ditemukan }
+  /api/invoices:
+    get:
+      tags: [Invoices]
+      summary: Daftar tagihan
+      responses:
+        '200': { description: Daftar tagihan, content: { application/json: { example: { success: true, data: [{ id: 1, invoice_number: INV-2026-001, patient_name: Budi Santoso, status: paid, total_amount: '225000.00' }] } } } }
+  /api/invoices/{id}:
+    get:
+      tags: [Invoices]
+      summary: Detail tagihan, item, dan pembayaran
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, example: 1 } }
+      responses:
+        '200': { description: Detail tagihan, content: { application/json: { example: { success: true, data: { id: 1, invoice_number: INV-2026-001, patient_name: Budi Santoso, status: paid, items: [], payments: [] } } } } }
+        '404': { description: Tagihan tidak ditemukan }
+  /api/payments/process:
+    post:
+      tags: [Invoices]
+      summary: Proses pembayaran
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invoice_id, amount]
+              properties:
+                invoice_id: { type: integer }
+                amount: { type: number }
+                method: { type: string, default: qris, example: qris }
+            example: { invoice_id: 1, amount: 225000, method: qris }
+      responses:
+        '200': { description: Pembayaran diproses, content: { application/json: { example: { success: true, message: Pembayaran sebesar Rp 225.000 berhasil diproses, payment_id: 7, payment_ref: PAY-2026-A1B2, invoice_number: INV-2026-001, previous_status: unpaid, current_status: paid } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: Tagihan tidak ditemukan }
+  /api/dashboard/stats:
+    get:
+      tags: [Dashboard]
+      summary: Statistik dashboard
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Ringkasan angka dan kunjungan terbaru, content: { application/json: { example: { success: true, data: { total_patients: 10, total_visits: 12, unpaid_invoices: 3, pending_claims: 2, recent_visits: [] } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/reports:
+    get:
+      tags: [Reports]
+      summary: Daftar laporan dengan filter
+      parameters:
+        - { in: query, name: filter, schema: { type: string }, description: Filter nama pasien atau nomor invoice. }
+      responses:
+        '200': { description: Hasil laporan, content: { application/json: { example: { success: true, filter: '', summary_html: Menampilkan seluruh arsip laporan operasional klinik, total_records: 1, data: [{ invoice_number: INV-2026-001, patient_name: Budi Santoso, total_amount: '225000.00' }] } } } }
+  /api/reports/export:
+    get:
+      tags: [Reports]
+      summary: Ekspor laporan melalui query parameter
+      description: Endpoint mengembalikan JSON berisi output teks; tidak membuat atau mengunduh PDF.
+      parameters:
+        - { in: query, name: type, schema: { type: string, default: daily_financial } }
+        - { in: query, name: format, schema: { type: string, default: csv } }
+        - { in: query, name: filter, schema: { type: string, default: all } }
+      responses:
+        '200': { description: Respons ekspor JSON, content: { application/json: { example: { success: true, type: daily_financial, format: text, filter: all, generated_at: '2026-12-17 10:00:00', output: '[REPORT EXPORT ENGINE] Tipe: daily_financial Filter: all Format: text' } } } }
+    post:
+      tags: [Reports]
+      summary: Ekspor laporan (respons JSON)
+      description: Endpoint ini mengembalikan JSON berisi output teks; endpoint tidak membuat atau mengunduh PDF.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type: { type: string, default: daily_financial, example: daily_financial }
+                format: { type: string, default: csv, example: text }
+                filter: { type: string, default: all }
+            example: { type: daily_financial, format: text, filter: all }
+      responses:
+        '200': { description: Respons ekspor, content: { application/json: { example: { success: true, type: daily_financial, format: text, filter: all, generated_at: '2026-12-17 10:00:00', output: '[REPORT EXPORT ENGINE] Tipe: daily_financial Filter: all Format: text' } } } }
+  /api/claims:
+    get:
+      tags: [Claims]
+      summary: Daftar klaim
+      responses:
+        '200': { description: Daftar klaim, content: { application/json: { example: { success: true, data: [{ id: 1, claim_number: CLM-2026-001, status: submitted, amount: '225000.00', clinic_name: Klinik Mentari }] } } } }
+  /api/claims/{id}:
+    get:
+      tags: [Claims]
+      summary: Detail klaim dan lampirannya
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, example: 1 } }
+      responses:
+        '200': { description: Rincian klaim, content: { application/json: { example: { success: true, data: { id: 1, claim_number: CLM-2026-001, status: submitted, attachments: [] } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: Klaim tidak ditemukan }
+  /api/claims/approve:
+    post:
+      tags: [Claims]
+      summary: Setujui klaim dan tandai tagihan lunas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [claim_id]
+              properties:
+                claim_id: { type: integer, example: 1 }
+            example: { claim_id: 1 }
+      responses:
+        '200': { description: Klaim disetujui, content: { application/json: { example: { success: true, message: Klaim CLM-2026-001 berhasil disetujui untuk pencairan Rp 225.000, claim_id: 1, claim_number: CLM-2026-001, amount: 225000, previous_status: submitted, current_status: approved } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: Klaim tidak ditemukan }
+  /api/attachments:
+    get:
+      tags: [Attachments]
+      summary: Daftar metadata lampiran
+      responses:
+        '200': { description: Metadata lampiran, content: { application/json: { example: { success: true, data: [{ id: 1, attachment_uuid: att-f1a2-3b4c-0001, file_name: berkas_klaim_bambang_01.pdf, file_type: application/pdf, claim_number: CLM-2026-001 }] } } } }
+  /api/attachments/{uuid}:
+    get:
+      tags: [Attachments]
+      summary: Ambil metadata lampiran berdasarkan UUID
+      parameters:
+        - { in: path, name: uuid, required: true, schema: { type: string, example: att-f1a2-3b4c-0001 } }
+      responses:
+        '200': { description: Metadata lampiran, content: { application/json: { example: { success: true, data: { id: 1, attachment_uuid: att-f1a2-3b4c-0001, file_name: berkas_klaim_bambang_01.pdf, claim_number: CLM-2026-001, clinic_name: Klinik Mentari } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: Lampiran tidak ditemukan }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Gunakan token dari POST /api/auth/login; berlaku 24 jam.
+  responses:
+    BadRequest:
+      description: Request tidak valid
+      content:
+        application/json:
+          example: { success: false, error: Data request tidak valid }
+    Unauthorized:
+      description: Token tidak ada atau tidak valid
+      content:
+        application/json:
+          example: { success: false, error: Akses ditolak }
+    Forbidden:
+      description: Role tidak diizinkan
+      content:
+        application/json:
+          example: { success: false, error: Akses ditolak }

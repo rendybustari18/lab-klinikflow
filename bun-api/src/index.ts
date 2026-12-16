@@ -31,8 +31,13 @@ const server = Bun.serve({
     try {
       let response: Response;
 
+      if (path === '/openapi.yaml' && method === 'GET') {
+        response = new Response(Bun.file(new URL('../openapi.yaml', import.meta.url)), {
+          headers: { 'Content-Type': 'application/yaml; charset=utf-8' },
+        });
+      }
       // 1. Auth routes
-      if (path === '/api/auth/login' && method === 'POST') {
+      else if (path === '/api/auth/login' && method === 'POST') {
         response = await handleLogin(req);
       } else if (path === '/api/auth/me' && method === 'GET') {
         response = await handleGetMe(req);

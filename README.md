@@ -51,6 +51,8 @@ Aplikasi dirancang sebagai monorepo multi-service:
 4. Buka aplikasi di peramban web:
    - **Aplikasi Web**: [http://localhost:8080](http://localhost:8080)
    - **API Gateway (Bun)**: [http://localhost:3000](http://localhost:3000) (juga dapat diakses via reverse proxy di `http://localhost:8080/api`)
+   - **Dokumentasi API interaktif (Swagger UI)**: [http://localhost:8080/docs/](http://localhost:8080/docs/)
+   - **Spesifikasi OpenAPI YAML**: [http://localhost:8080/openapi.yaml](http://localhost:8080/openapi.yaml)
 
 ---
 
